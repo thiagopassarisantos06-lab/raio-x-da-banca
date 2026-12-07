@@ -1,0 +1,5 @@
+__pycache__/
+*.py[cod]
+saidas/
+*.csv
+.DS_Store
