@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raio-X da Banca · Telão</title>
+<style>
+  :root{
+    --bg:#010a1a; --tx:#f4f7ff; --mut:#aebbf0; --mut2:#7f93d6; --eixo:#c3cef8; --grade:#14336f; --plot:rgba(0,12,34,.66);
+    --c2:#19e68c; --c5:#ffc82e; --c10:#ff3f9f; --ac:#2f7bff; --linha:#38e8ff; --ouro:#ffd23a;
+    --ruim:#ff4d7d; --bom:#19e68c; --neutro:#5c7099; --teal:#14f0d8; --menta:#33f8c0; --ciano:#27e4ff; --pilula:#031330;
+    --borda:#1a5bc4; --pa:rgba(12,46,102,.62); --pb:rgba(3,20,50,.84); --brilho:rgba(26,91,196,.30);
+  }
+  .claro{
+    --bg:#eef3fb; --tx:#0c1b3a; --mut:#3d5188; --mut2:#5d70a3; --eixo:#2a3d70; --grade:#cfdaf0; --plot:rgba(255,255,255,.92);
+    --c2:#059669; --c5:#b45f00; --c10:#d6177a; --ac:#2563eb; --linha:#0b7bd6; --ouro:#b45f00;
+    --ruim:#dc2626; --bom:#059669; --neutro:#8da0c6; --teal:#0a9f8e; --menta:#0a9f6a; --ciano:#0b7bd6; --pilula:#ffffff;
+    --borda:#9db8ea; --pa:#ffffff; --pb:#f4f8ff; --brilho:rgba(37,99,235,.14);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  html{background:var(--bg)}
+  body{color:var(--tx);font:clamp(12px,1vw,26px)/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;
+       display:grid;grid-template-rows:auto auto minmax(0,1fr) 17vh auto;gap:.8vw;padding:.9vw 1.3vw;overflow:hidden;
+       background:
+         radial-gradient(70% 60% at 100% 0%,rgba(8,70,140,.5),transparent 62%),
+         radial-gradient(55% 55% at 0% 0%,rgba(10,50,120,.34),transparent 62%),
+         linear-gradient(180deg,#02122b 0%,#010a1a 60%,#010815 100%)}
+  body.claro{background:var(--bg)}
+  [hidden]{display:none!important}
+  .deco{position:fixed;pointer-events:none;z-index:0;height:auto}
+  .deco-tr{top:0;right:0;width:36vw}
+  .deco-tl{top:0;left:0;width:32vw}
+  .claro .deco{display:none}
+  body > :not(.deco):not(svg){position:relative;z-index:1}
+  .ic{width:1.9vw;height:1.9vw;flex:none;display:block}
+
+  /* cabeçalho */
+  #topo{display:flex;justify-content:space-between;align-items:center;gap:1vw}
+  .marca-t{display:flex;align-items:center;gap:1.2vw}
+  .prompt{width:3.6vw;height:3vw;flex:none}
+  h1{margin:0;font-size:3.1vw;line-height:1;font-weight:900;letter-spacing:.01em}
+  h1 em{font-style:italic;padding-right:.15em;color:var(--menta);
+        background:linear-gradient(90deg,#3dffb9,#19d98a);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .claro h1 em{background:none;-webkit-text-fill-color:currentColor}
+  #faixa{display:flex;align-items:center;gap:.7vw;margin-top:.55vw;font-size:1.5vw;font-weight:800;letter-spacing:.02em}
+  #faixa .pt{width:.6vw;height:.6vw;border-radius:50%;background:var(--bom);box-shadow:0 0 .7vw var(--bom)}
+  #faixa.pausa .pt{background:var(--c5);box-shadow:0 0 .7vw var(--c5)}
+  #faixa.fim .pt{background:var(--c10);box-shadow:0 0 .7vw var(--c10)}
+  #f-det{color:#8ea2f5}
+  .claro #f-det{color:var(--ac)}
+  .entrada{display:flex;gap:1.4vw;align-items:center}
+  .ent-t{text-align:right}
+  .ent-l{display:flex;justify-content:flex-end;align-items:center;gap:.5vw;color:var(--mut);font-size:1.2vw}
+  .ent-l .ic{width:1.3vw;height:1.3vw}
+  #url{display:inline-block;margin-top:.35vw;padding-bottom:.5vw;font:800 1.5vw ui-monospace,Menlo,Consolas,monospace;border-bottom:.2vw solid var(--menta)}
+  .qr{width:8.2vw;height:8.2vw;background:#fff;border-radius:.9vw;padding:.4vw;border:.2vw solid #17fcb3;box-shadow:0 0 1.6vw rgba(23,252,179,.5)}
+  .qr img{width:100%;height:100%;display:block}
+  /* QR gigante (tecla Q): para a turma do fundo da sala conseguir ler */
+  #qrgrande{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh;
+            background:rgba(1,10,26,.99);cursor:pointer}
+  .claro #qrgrande{background:rgba(238,243,251,.99)}
+  #qrgrande .qg-t{display:flex;align-items:center;gap:1vw;font-size:3.4vh;font-weight:800;color:var(--tx)}
+  #qrgrande .qg-t .ic{width:4vh;height:4vh}
+  #qrgrande .qg-q{width:min(66vh,88vw);height:min(66vh,88vw);background:#fff;border-radius:2vh;padding:1.2vh;border:.5vh solid #17fcb3;box-shadow:0 0 4vh rgba(23,252,179,.5)}
+  #qrgrande img{width:100%;height:100%;display:block}
+  #qg-url{font:800 4.4vh ui-monospace,Menlo,Consolas,monospace;border-bottom:.5vh solid var(--menta);padding-bottom:.6vh;color:var(--tx)}
+  #qg-n{font-size:3vh;font-weight:700;color:var(--mut)}
+  #qg-url{max-width:96vw;text-align:center;overflow-wrap:anywhere}
+  /* aviso só quando o endereço é http:// (o Safari com "conexão não segura" ligado recusa) */
+  #dica-http{max-width:30vw;margin-top:.4vw;font-size:.95vw;line-height:1.25;color:var(--mut);text-align:right}
+  #qg-dica{max-width:84vw;font-size:2.6vh;line-height:1.3;text-align:center;color:var(--mut)}
+
+  /* cartões de números */
+  #tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:.9vw}
+  .tile{position:relative;overflow:hidden;display:grid;grid-template-columns:auto 1fr;column-gap:.9vw;align-items:start;align-content:center;
+        padding:.7vw 1vw .7vw .9vw;border-radius:.9vw;border:.12vw solid rgba(var(--t),.8);
+        background:linear-gradient(135deg,rgba(var(--t),.18),rgba(3,12,32,.9) 58%);
+        box-shadow:0 0 1.4vw rgba(var(--t),.22),inset 0 0 1.6vw rgba(var(--t),.07)}
+  .claro .tile{background:linear-gradient(135deg,rgba(var(--t),.16),#fff 62%);box-shadow:0 .2vw .8vw rgba(var(--t),.18)}
+  .tile .ic{grid-row:1 / 4;width:2.6vw;height:2.6vw;margin-top:.15vw;color:rgb(var(--t))}
+  .tile .rot{font-size:.95vw;letter-spacing:.07em;color:var(--mut);font-weight:700}
+  .tile b{font-size:3vw;line-height:1.05;font-weight:900;white-space:nowrap}
+  .tile i{font-style:normal;color:var(--mut);font-size:1vw}
+  .tile > *,.cantos > *{position:relative;z-index:1}
+  .tile::after,.cantos::after{content:"";position:absolute;z-index:0;right:0;bottom:0;width:22%;height:54%;pointer-events:none;
+        background:linear-gradient(135deg,transparent 0 52%,rgba(var(--t,47,123,255),.55) 52% 58%,transparent 58% 67%,rgba(var(--t,47,123,255),.35) 67% 71%,transparent 71% 79%,rgba(var(--t,47,123,255),.22) 79% 81%,transparent 81%)}
+
+  /* painéis */
+  .painel{position:relative;margin:0;min-height:0;min-width:0;padding:.7vw 1vw;border-radius:1vw;border:.12vw solid var(--borda);
+          background:linear-gradient(180deg,var(--pa),var(--pb));box-shadow:0 0 1.5vw var(--brilho),inset 0 .1vw 0 rgba(120,180,255,.12)}
+  #graficos{display:grid;grid-template-columns:1.3fr 1fr;gap:.9vw;min-height:0}
+  figure.painel{display:flex;flex-direction:column}
+  figcaption{display:flex;align-items:center;gap:.7vw;font-size:1.1vw;color:var(--mut);margin-bottom:.4vw}
+  figcaption b{color:var(--tx);font-size:1.2vw}
+  .cv{position:relative;flex:1;min-height:0}
+  .cv canvas{position:absolute;top:0;left:0;width:100%;height:100%}
+  #chips{display:flex;gap:.3vw 1.3vw;flex-wrap:wrap;font-size:.95vw;margin-top:.4vw;color:var(--mut)}
+  #chips span{white-space:nowrap}
+  #chips i{display:inline-block;width:.9vw;height:.9vw;border-radius:50%;margin-right:.4vw;vertical-align:-.1vw}
+  #chips b{color:var(--tx)}
+  #baixo{display:grid;grid-template-columns:1.3fr 1fr;gap:.9vw;min-height:0}
+  #baixo .painel{overflow:hidden}
+  #baixo h3{display:flex;align-items:center;gap:.6vw;margin:0 0 .4vw;font-size:1.1vw;font-weight:800;letter-spacing:.02em}
+  #baixo h3 .ic{width:1.9vw;height:1.9vw;color:var(--menta)}
+  #baixo h3 small{color:var(--mut);font-weight:500;font-size:.95vw;letter-spacing:0}
+  #baixo h3.av{color:var(--ciano)}
+  #baixo h3.av .ic{color:var(--ciano)}
+  #grade{display:flex;flex-wrap:wrap;gap:.25vw;align-content:flex-start}
+  .p{width:1.05vw;height:1.05vw;border-radius:50%;background:var(--neutro)}
+  #grade.m .p{width:.75vw;height:.75vw} #grade.p2 .p{width:.5vw;height:.5vw}
+  .p.q{background:var(--ruim);box-shadow:0 0 .5vw var(--ruim)} .p.l{background:var(--bom);box-shadow:0 0 .5vw var(--bom)} .p.e{opacity:.3}
+  .p.h{outline:.14vw solid var(--tx);outline-offset:.04vw}
+  #ticker{font-size:1.15vw;line-height:1.55}
+  #ticker div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* controles do apresentador */
+  #controles{display:flex;gap:.7vw;align-items:center;flex-wrap:wrap}
+  #controles button,#controles .selwrap{display:inline-flex;align-items:center;gap:.55vw;font:inherit;font-size:1.05vw;font-weight:700;
+        color:var(--tx);cursor:pointer;padding:.55vw 1vw;border-radius:.7vw;border:.1vw solid #17407f;
+        background:linear-gradient(180deg,rgba(10,44,96,.92),rgba(5,24,58,.92));box-shadow:0 0 .9vw rgba(26,91,196,.22)}
+  .claro #controles button,.claro #controles .selwrap{background:#fff;border-color:var(--borda)}
+  #controles .ic{width:1.4vw;height:1.4vw}
+  #controles button.go{color:#032a1c;border-color:#7dffd0;background:linear-gradient(180deg,#3df5ae,#14c97e);box-shadow:0 0 1.5vw rgba(25,230,150,.45)}
+  #controles button.go .ic{width:1.3vw;height:1.3vw}
+  .selwrap select{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:inherit;font:inherit;padding:0 .3vw 0 0;cursor:pointer;outline:none}
+  .selwrap select option{background:#0a2552;color:#fff}
+  .selwrap .chev{width:1vw;height:1vw}
+  #controles .dica{color:var(--mut);font-size:.9vw;margin-left:auto}
+  #aviso{position:fixed;right:1.3vw;bottom:5vh;background:#7f1d1d;color:#fff;padding:.6vw 1vw;border-radius:.5vw;font-size:1vw;display:none;z-index:9}
+
+  /* tela do CSV (botão CSV): o desenho do Thiago (rx/csv-fundo.webp, 1672x941, sem os números) e, por cima, os dados reais.
+     --k = 1 pixel do desenho na tela de agora: o desenho inteiro se ajusta a qualquer tamanho e proporção de tela.
+     Os textos que mudam têm altura 0 e line-height 0: o "top" deles é o centro das letras maiúsculas e dos números (a Inter centra isso na linha). */
+  @font-face{font-family:"InterRX";font-weight:500;font-display:swap;src:url(/rx/inter-500.woff?v=6) format("woff")}
+  @font-face{font-family:"InterRX";font-weight:600;font-display:swap;src:url(/rx/inter-600.woff?v=6) format("woff")}
+  @font-face{font-family:"InterRX";font-weight:700;font-display:swap;src:url(/rx/inter-700.woff?v=6) format("woff")}
+  #csv{--k:calc(min(100vw,100vh*1672/941)/1672);position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;overflow:hidden;
+       background:#020b1d;color:#fff;font:500 calc(var(--k)*20)/0 "InterRX",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  #csv .sr{position:absolute!important;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .csv-palco{position:relative;flex:none;width:calc(var(--k)*1672);height:calc(var(--k)*941)}
+  .csv-fundo{position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none;user-select:none}
+  .csv-palco > :not(.csv-fundo){position:absolute}
+  .csv-total,.csv-info,.csv-pg,.csv-l,.csv-l span{height:0;margin:0;line-height:0;white-space:nowrap;pointer-events:none}
+  .csv-total{left:calc(var(--k)*1574.4);top:calc(var(--k)*202.2);font-size:calc(var(--k)*20.4);font-weight:700;transform-origin:0 0;transform:scaleX(.96)}
+  .csv-info{left:calc(var(--k)*136.9);top:calc(var(--k)*757.7);font-size:calc(var(--k)*19.59);color:#bde6fd;transform-origin:0 0;transform:scaleX(.872)}
+  .csv-info.erro{color:#ffa3b5}
+  .csv-pg{left:calc(var(--k)*1393);width:calc(var(--k)*200);top:calc(var(--k)*761.2);text-align:center;font-size:calc(var(--k)*21.33);font-weight:700;transform:scaleX(.88)}
+  .csv-pg .c1{color:#05fcfd} .csv-pg .c2{color:#019cbb}
+  .csv-tab{left:0;top:0;width:100%;height:0}
+  .csv-l{position:absolute;left:0;width:100%;top:calc(var(--k)*var(--cy));font-size:calc(var(--k)*22.67)}
+  .csv-l span{position:absolute;top:0;left:calc(var(--k)*(var(--cx) - 100));width:calc(var(--k)*200);text-align:center;transform:scaleX(.94)}
+  .csv-l span:nth-child(1){--cx:119.5} .csv-l span:nth-child(2){--cx:299} .csv-l span:nth-child(3){--cx:502} .csv-l span:nth-child(4){--cx:698}
+  .csv-l span:nth-child(5){--cx:934} .csv-l span:nth-child(6){--cx:1179} .csv-l span:nth-child(7){--cx:1418.5}
+  /* áreas clicáveis em cima dos botões do desenho: invisíveis em repouso, acendem ao passar o mouse e no foco do teclado */
+  #csv .csv-bt{padding:0;margin:0;border:0;background:transparent;color:inherit;cursor:pointer;transition:box-shadow .14s,background-color .14s,transform .08s}
+  #csv .csv-bt:hover:not(:disabled){background:rgba(120,200,255,.10);box-shadow:0 0 calc(var(--k)*16) rgba(70,170,255,.75),inset 0 0 calc(var(--k)*14) rgba(160,225,255,.22)}
+  #csv .csv-bt:active:not(:disabled){transform:scale(.985);background:rgba(120,200,255,.18)}
+  #csv .csv-bt:focus-visible{outline:calc(var(--k)*3) solid #6ff3ff;outline-offset:calc(var(--k)*3)}
+  #csv .csv-bt:disabled{cursor:default}
+  #csv .csv-baixar:disabled{background:rgba(2,11,29,.5)}
+  #csv .csv-x{left:calc(var(--k)*1574);top:calc(var(--k)*39);width:calc(var(--k)*60);height:calc(var(--k)*60);border-radius:50%}
+  #csv .csv-baixar{left:calc(var(--k)*37);top:calc(var(--k)*822);width:calc(var(--k)*348);height:calc(var(--k)*76);border-radius:calc(var(--k)*22)}
+  #csv .csv-atual{left:calc(var(--k)*449);top:calc(var(--k)*825);width:calc(var(--k)*289);height:calc(var(--k)*70);border-radius:calc(var(--k)*20)}
+  #csv .csv-fechar{left:calc(var(--k)*1351);top:calc(var(--k)*822);width:calc(var(--k)*289);height:calc(var(--k)*76);border-radius:calc(var(--k)*24)}
+  #csv .csv-ant{left:calc(var(--k)*1374);top:calc(var(--k)*739);width:calc(var(--k)*57);height:calc(var(--k)*44);border-radius:calc(var(--k)*16)}
+  #csv .csv-prox{left:calc(var(--k)*1555);top:calc(var(--k)*739);width:calc(var(--k)*57);height:calc(var(--k)*44);border-radius:calc(var(--k)*16)}
+  #csv .csv-atual.gira{animation:csvpulso .7s ease-out}
+  @keyframes csvpulso{0%{box-shadow:0 0 0 rgba(39,228,255,0)}35%{box-shadow:0 0 calc(var(--k)*22) rgba(39,228,255,.85),inset 0 0 calc(var(--k)*16) rgba(39,228,255,.3)}100%{box-shadow:0 0 0 rgba(39,228,255,0)}}
+  @media (prefers-reduced-motion:reduce){#csv .csv-atual.gira{animation:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="gMenta" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="48" y2="40"><stop offset="0" stop-color="#3dffc4"/><stop offset="1" stop-color="#14d98f"/></linearGradient>
+  </defs>
+  <symbol id="ic-prompt" viewBox="0 0 48 40"><g fill="none" stroke="url(#gMenta)" stroke-width="7" stroke-linecap="square"><path d="M6 5l17 15L6 35" stroke-linejoin="miter"/><path d="M27 35.5h18"/></g></symbol>
+  <symbol id="ic-user" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4.2" fill="currentColor"/><path d="M3.8 21c0-4.7 3.6-7.4 8.2-7.4s8.2 2.7 8.2 7.4z" fill="currentColor"/></symbol>
+  <symbol id="ic-users" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="7" r="3.6"/><path d="M5.8 20.5c0-3.9 2.8-6.2 6.2-6.2s6.2 2.3 6.2 6.2z"/><circle cx="4.9" cy="9.2" r="2.4" opacity=".7"/><path d="M0.6 18.6c0-2.8 1.8-4.5 4.3-4.5 1 0 1.8.2 2.4.6-1.1 1.1-1.8 2.5-1.9 3.9z" opacity=".7"/><circle cx="19.1" cy="9.2" r="2.4" opacity=".7"/><path d="M23.4 18.6c0-2.8-1.8-4.5-4.3-4.5-1 0-1.8.2-2.4.6 1.1 1.1 1.8 2.5 1.9 3.9z" opacity=".7"/></symbol>
+  <symbol id="ic-alvo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="13" r="8.2"/><circle cx="11" cy="13" r="4.6"/><path d="M12.2 11.8l8-8M16.4 3.4v4.2h4.2"/></g><circle cx="11" cy="13" r="1.5" fill="currentColor"/></symbol>
+  <symbol id="ic-trend" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.6 16.2l6-6 4 4 8.4-8.4"/><path d="M15 5.6h6v6"/><path d="M2.6 21h18.8" stroke-width="2.2"/></g></symbol>
+  <symbol id="ic-estrela" viewBox="0 0 24 24"><path d="M12 2.4l2.9 6.2 6.7.8-5 4.6 1.4 6.7-6-3.4-6 3.4 1.4-6.7-5-4.6 6.7-.8z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+  <symbol id="ic-linha" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18.5l5.6-6.2 4 3.6L20 6.4"/><path d="M15.6 5.8l4.7.4.2 4.6" stroke-width="2.2"/></g><circle cx="3" cy="18.5" r="1.7" fill="currentColor"/><circle cx="8.6" cy="12.3" r="1.7" fill="currentColor"/><circle cx="12.6" cy="15.9" r="1.7" fill="currentColor"/></symbol>
+  <symbol id="ic-barras" viewBox="0 0 24 24" fill="currentColor"><rect x="3.4" y="13.2" width="4.4" height="8" rx="1.5"/><rect x="9.8" y="8.4" width="4.4" height="12.8" rx="1.5"/><rect x="16.2" y="3.2" width="4.4" height="18" rx="1.5"/></symbol>
+  <symbol id="ic-banco" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.4l9.6 5v2.2H2.4V7.4z"/><rect x="4.4" y="11.2" width="2.8" height="7.2"/><rect x="9" y="11.2" width="2.8" height="7.2"/><rect x="13.6" y="11.2" width="2.8" height="7.2"/><rect x="18.2" y="11.2" width="2.8" height="7.2" transform="translate(-.4 0)"/><rect x="2.4" y="19.6" width="19.2" height="2.2" rx="1"/></symbol>
+  <symbol id="ic-camera" viewBox="0 0 24 24"><path d="M3 8.6a2 2 0 0 1 2-2h2.3l1.4-2.1h6.6l1.4 2.1H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="currentColor"/><circle cx="12" cy="13.2" r="3.7" fill="var(--pb)"/><circle cx="12" cy="13.2" r="2.1" fill="currentColor"/></symbol>
+  <symbol id="ic-phone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6.5" y="2" width="11" height="20" rx="2.8"/><path d="M10.6 18.4h2.8"/></g></symbol>
+  <symbol id="ic-play" viewBox="0 0 24 24"><path d="M6.5 3.8v16.4L20 12z" fill="currentColor"/></symbol>
+  <symbol id="ic-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="5.5" y="4" width="4.6" height="16" rx="1.2"/><rect x="13.9" y="4" width="4.6" height="16" rx="1.2"/></symbol>
+  <symbol id="ic-vel" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 11.2A8.2 8.2 0 0 0 5.6 6.6"/><path d="M4.4 3.6v4.2h4.2"/><path d="M3.8 12.8a8.2 8.2 0 0 0 14.6 4.6"/><path d="M19.6 20.4v-4.2h-4.2"/></g></symbol>
+  <symbol id="ic-power" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.6 6.6a8 8 0 1 0 10.8 0"/></g></symbol>
+  <symbol id="ic-lista" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="4.6" width="3.2" height="2.6" rx=".6"/><rect x="8" y="4.6" width="13" height="2.6" rx=".6"/><rect x="3" y="9.2" width="3.2" height="2.6" rx=".6"/><rect x="8" y="9.2" width="13" height="2.6" rx=".6"/><rect x="3" y="13.8" width="3.2" height="2.6" rx=".6"/><rect x="8" y="13.8" width="13" height="2.6" rx=".6"/><rect x="3" y="18.4" width="3.2" height="2.6" rx=".6"/><rect x="8" y="18.4" width="13" height="2.6" rx=".6"/></symbol>
+  <symbol id="ic-baixar" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4v11.6M7 10.4l5 5 5-5"/><path d="M4 20h16"/></g></symbol>
+  <symbol id="ic-chev" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<svg class="deco deco-tr" viewBox="0 0 600 280" aria-hidden="true">
+  <defs>
+    <linearGradient id="tM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#19ffb4" stop-opacity=".85"/><stop offset=".55" stop-color="#19c9a0" stop-opacity=".25"/><stop offset="1" stop-color="#19c9a0" stop-opacity="0"/></linearGradient>
+    <linearGradient id="tB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f7bff" stop-opacity=".5"/><stop offset="1" stop-color="#2f7bff" stop-opacity="0"/></linearGradient>
+  </defs>
+  <g transform="skewX(-40)">
+    <rect x="470" y="-10" width="120" height="300" fill="url(#tM)"/>
+    <rect x="610" y="-10" width="48" height="250" fill="url(#tM)" opacity=".7"/>
+    <rect x="410" y="-10" width="26" height="220" fill="url(#tB)"/>
+  </g>
+</svg>
+<svg class="deco deco-tl" viewBox="0 0 500 300" aria-hidden="true">
+  <g transform="skewX(-40)">
+    <rect x="110" y="-10" width="80" height="330" fill="#1e5fbf" opacity=".10"/>
+    <rect x="230" y="-10" width="150" height="330" fill="#1e5fbf" opacity=".06"/>
+    <rect x="40" y="120" width="26" height="150" fill="#2f7bff" opacity=".28"/>
+  </g>
+</svg>
+
+<header id="topo">
+  <div class="marca-t">
+    <svg class="prompt" viewBox="0 0 48 40" aria-hidden="true"><use href="#ic-prompt"/></svg>
+    <div>
+      <h1>RAIO-X DA BANCA <em>AO VIVO</em></h1>
+      <div id="faixa"><span id="f-estado">carregando...</span><i class="pt"></i><span id="f-det"></span></div>
+    </div>
+  </div>
+  <div class="entrada">
+    <div class="ent-t"><div class="ent-l"><svg class="ic" aria-hidden="true"><use href="#ic-phone"/></svg><span>Entre pelo celular</span></div><span id="url"></span><div id="dica-http" hidden>iPhone recusou o endereço? Abra no Chrome ou, em Ajustes &gt; Apps &gt; Safari, desligue o aviso de conexão não segura.</div></div>
+    <div class="qr"><img src="/qr.svg" alt="QR code"></div>
+  </div>
+</header>
+<section id="tiles">
+  <div class="tile" style="--t:25,224,160"><svg class="ic" aria-hidden="true"><use href="#ic-user"/></svg><span class="rot">NA SALA</span><b id="t1">0</b><i id="t1s"></i></div>
+  <div class="tile" style="--t:59,139,255"><svg class="ic" aria-hidden="true"><use href="#ic-users"/></svg><span class="rot">QUEBRARAM</span><b id="t2">0</b><i id="t2s"></i></div>
+  <div class="tile" style="--t:146,102,248"><svg class="ic" aria-hidden="true"><use href="#ic-alvo"/></svg><span class="rot">SALDO MÉDIO (FICHAS)</span><b id="t3">100</b><i id="t3s"></i></div>
+  <div class="tile" style="--t:255,196,46"><svg class="ic" aria-hidden="true"><use href="#ic-trend"/></svg><span class="rot">DEVOLUÇÃO (RTP)</span><b id="t4">—</b><i id="t4s"></i></div>
+  <div class="tile" style="--t:255,56,134"><svg class="ic" aria-hidden="true"><use href="#ic-estrela"/></svg><span class="rot">A BANCA FICOU COM</span><b id="t5">0</b><i id="t5s"></i></div>
+</section>
+<section id="graficos">
+  <figure class="painel">
+    <figcaption><svg class="ic" style="color:var(--menta)" aria-hidden="true"><use href="#ic-linha"/></svg><span><b>Quem já quebrou.</b> Tracejado: o que a matriz P prevê, calculado antes. Linha cheia: a sala.</span></figcaption>
+    <div class="cv"><canvas id="c-ruina"></canvas></div>
+    <div id="chips"></div>
+  </figure>
+  <figure class="painel">
+    <figcaption><svg class="ic" style="color:var(--ac)" aria-hidden="true"><use href="#ic-barras"/></svg><span><b>Lei dos Grandes Números ao vivo.</b> A devolução acumulada da sala (linha) dentro do funil de erro (95%).</span></figcaption>
+    <div class="cv"><canvas id="c-rtp"></canvas></div>
+  </figure>
+</section>
+<section id="baixo">
+  <div class="painel cantos" style="--t:47,123,255"><h3><svg class="ic" aria-hidden="true"><use href="#ic-banco"/></svg><span>CEMITÉRIO DA SALA <small>(CADA BOLINHA É UM JOGADOR)</small></span></h3><div id="grade"></div></div>
+  <div class="painel cantos" style="--t:47,123,255"><h3 class="av"><svg class="ic" aria-hidden="true"><use href="#ic-camera"/></svg><span>AO VIVO</span></h3><div id="ticker"></div></div>
+</section>
+<footer id="controles" hidden>
+  <button class="go" id="b-go" onclick="alternar()"><svg class="ic" aria-hidden="true"><use id="b-go-i" href="#ic-play"/></svg><span id="b-go-t">LARGADA</span></button>
+  <button onclick="acao('bots',{n:20})"><svg class="ic" aria-hidden="true"><use href="#ic-users"/></svg>+20 virtuais</button>
+  <button onclick="acao('bots',{n:100})"><svg class="ic" aria-hidden="true"><use href="#ic-users"/></svg>+100</button>
+  <label class="selwrap" title="giros por segundo"><svg class="ic" aria-hidden="true"><use href="#ic-vel"/></svg>
+    <select id="vel" onchange="acao('vel',{v:this.value})">
+      <option value="3">3 giros/s</option><option value="6" selected>6 giros/s</option><option value="12">12 giros/s</option><option value="30">30 giros/s</option>
+    </select><svg class="ic chev" aria-hidden="true"><use href="#ic-chev"/></svg></label>
+  <button onclick="acao('nova')"><svg class="ic" aria-hidden="true"><use href="#ic-power"/></svg>Nova corrida</button>
+  <button onclick="zerar()"><svg class="ic" aria-hidden="true"><use href="#ic-lista"/></svg>Zerar sala</button>
+  <button onclick="abrirCsv()"><svg class="ic" aria-hidden="true"><use href="#ic-baixar"/></svg>CSV</button>
+  <button onclick="qrGrande(true)"><svg class="ic" aria-hidden="true"><use href="#ic-phone"/></svg>QR grande</button>
+  <span class="dica">espaço: largada/pausa · B: +20 · N: nova · Q: QR grande · T: tema · H: esconde isto</span>
+</footer>
+<div id="qrgrande" hidden onclick="qrGrande(false)">
+  <div class="qg-t"><svg class="ic" aria-hidden="true"><use href="#ic-phone"/></svg><span>Aponte a câmera do celular para o QR</span></div>
+  <div class="qg-q"><img src="/qr.svg" alt="QR code grande"></div>
+  <div id="qg-url"></div>
+  <div id="qg-dica" hidden>iPhone recusou o endereço? Abra no Chrome ou, em Ajustes &gt; Apps &gt; Safari, desligue o aviso de conexão não segura.</div>
+  <div id="qg-n"></div>
+</div>
+<div id="csv" hidden role="dialog" aria-modal="true" aria-labelledby="csv-t">
+  <div class="csv-palco">
+    <img class="csv-fundo" src="/rx/csv-fundo.webp?v=6" alt="" draggable="false">
+    <h2 id="csv-t" class="sr">Arquivo CSV</h2>
+    <p class="sr">Visualização dos dados do seu arquivo</p>
+    <button class="csv-bt csv-x" id="csv-x" onclick="fecharCsv()" aria-label="Fechar"></button>
+    <div class="csv-total"><span class="sr">Total de registros: </span><b id="csv-n">0</b></div>
+    <div class="csv-tab" role="table" aria-label="Prévia do arquivo CSV">
+      <div class="sr" role="row"><span role="columnheader">Giro</span><span role="columnheader">Aposta</span><span role="columnheader">Fichas</span><span role="columnheader">Participantes</span><span role="columnheader">Quebrados</span><span role="columnheader">Fraco_Sala</span><span role="columnheader">Fraco_Teoria</span></div>
+      <div id="csv-corpo" role="rowgroup"></div>
+    </div>
+    <div class="csv-info" id="csv-info" role="status"></div>
+    <button class="csv-bt csv-ant" id="csv-ant" onclick="csvPagina(-1)" aria-label="Página anterior"></button>
+    <div class="csv-pg"><span class="c1" id="csv-pg">1</span> de <span class="c2" id="csv-np">1</span></div>
+    <button class="csv-bt csv-prox" id="csv-prox" onclick="csvPagina(1)" aria-label="Próxima página"></button>
+    <button class="csv-bt csv-baixar" id="csv-baixar" onclick="baixarCsv()" aria-label="Baixar CSV"></button>
+    <button class="csv-bt csv-atual" id="csv-atual" onclick="carregarCsv(true)" aria-label="Atualizar prévia"></button>
+    <button class="csv-bt csv-fechar" id="csv-fechar" onclick="fecharCsv()" aria-label="Fechar"></button>
+  </div>
+</div>
+<div id="aviso"></div>
+<script>
+const K = new URLSearchParams(location.search).get("k") || "";
+// Endereço dos celulares: https:// aparece sem o prefixo (mais curto) e sem aviso; http:// mostra a dica do Safari.
+let ENDERECO = "";
+const semPrefixo = u => /^https:/.test(u) ? u.replace(/^https:\/\//, "").replace(/\/$/, "") : u;
+function mostrarEndereco(u) {
+  ENDERECO = u || "";
+  const curto = semPrefixo(ENDERECO), el = $("url");
+  el.textContent = curto;
+  el.style.fontSize = Math.max(0.8, Math.min(1.5, 30 / (Math.max(curto.length, 1) * 0.62))) + "vw";   // cabe no cabeçalho
+  $("dica-http").hidden = /^https:/.test(ENDERECO);
+}
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+const fmt = (n, d = 0) => Number(n).toLocaleString("pt-BR", {minimumFractionDigits: d, maximumFractionDigits: d});
+const GRUPOS = ["2", "5", "10"], COR = {"2": "--c2", "5": "--c5", "10": "--c10"};
+let T = null, D = null;
+const cor = nome => getComputedStyle(document.body).getPropertyValue(nome).trim();
+const escuro = () => !document.body.classList.contains("claro");
+
+if (K) $("controles").hidden = false;
+
+async function jget(u) { const r = await fetch(u, {cache: "no-store"}); return r.json(); }
+function aviso(txt) { const a = $("aviso"); a.textContent = txt; a.style.display = "block"; setTimeout(() => a.style.display = "none", 3500); }
+async function acao(nome, extra = {}) {
+  const r = await fetch("/api/admin", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({k: K, acao: nome, ...extra})});
+  const j = await r.json();
+  if (!j.ok && j.erro) aviso(j.erro);
+  atualizar();
+}
+function alternar() { acao(D && D.estado === "correndo" ? "pausar" : "largada"); }
+function zerar() { if (confirm("Remover todos os jogadores da sala?")) acao("zerar"); }
+// QR gigante (tecla Q): mostra o endereço e quantas pessoas já entraram; a largada fecha sozinho
+function qrGrande(mostrar) {
+  const el = $("qrgrande"), quer = mostrar === undefined ? el.hidden : mostrar;
+  el.hidden = !quer;
+  if (quer) { $("qg-url").textContent = semPrefixo(ENDERECO); $("qg-dica").hidden = /^https:/.test(ENDERECO); qrAtualizar(); }
+}
+function qrAtualizar() {
+  const el = $("qrgrande");
+  if (el.hidden || !D) return;
+  if (D.estado !== "espera") { el.hidden = true; return; }
+  $("qg-n").textContent = D.humanos || D.virtuais
+    ? `${fmt(D.humanos)} ${D.humanos === 1 ? "pessoa" : "pessoas"} na sala` + (D.virtuais ? ` + ${fmt(D.virtuais)} virtuais` : "")
+    : "ninguém entrou ainda";
+}
+
+// ---------- tela do CSV (botão CSV): o desenho do Thiago com os dados reais por cima ----------
+// Mostra o MESMO arquivo que o servidor gera (/api/exportar.csv): 7 colunas, 10 linhas por página.
+const CSV = {texto: "", linhas: [], col: [], pg: 1, ocupado: false, msg: "", erro: false}, CSV_LINHAS = 10;
+const CSV_COLUNAS = ["giro", "aposta_fichas", "fichas", "participantes", "quebrados", "fracao_sala", "fracao_teoria"];
+const CSV_CY = [334, 380.5, 424.5, 466.5, 508.5, 549, 589.5, 629.5, 668.5, 708];   // centro de cada linha no desenho (a altura delas varia)
+$("csv-corpo").innerHTML = CSV_CY.map(y => `<div class="csv-l" role="row" style="--cy:${y}" hidden>` + '<span role="cell"></span>'.repeat(7) + "</div>").join("");
+if (document.fonts) { document.fonts.load("500 20px InterRX"); document.fonts.load("600 20px InterRX"); document.fonts.load("700 20px InterRX"); }   // a fonte já está pronta quando a tela abrir
+function csvCampos(l) {                                   // uma linha do CSV -> lista de campos (aceita aspas)
+  const campos = []; let atual = "", aspas = false;
+  for (let i = 0; i < l.length; i++) {
+    const ch = l[i];
+    if (aspas) { if (ch !== '"') atual += ch; else if (l[i + 1] === '"') { atual += '"'; i++; } else aspas = false; }
+    else if (ch === '"') aspas = true;
+    else if (ch === ",") { campos.push(atual); atual = ""; }
+    else atual += ch;
+  }
+  campos.push(atual);
+  return campos;
+}
+const csvPaginas = () => Math.max(1, Math.ceil(CSV.linhas.length / CSV_LINHAS));
+function csvDesenhar() {
+  const n = CSV.linhas.length, np = csvPaginas();
+  CSV.pg = Math.min(Math.max(1, CSV.pg), np);
+  const ini = (CSV.pg - 1) * CSV_LINHAS, fim = Math.min(ini + CSV_LINHAS, n);
+  $("csv-n").textContent = fmt(n);
+  [...$("csv-corpo").children].forEach((tr, i) => {
+    const r = CSV.linhas[ini + i];
+    tr.hidden = !r;
+    if (r) [...tr.children].forEach((td, j) => { const v = CSV.col[j] >= 0 ? (r[CSV.col[j]] || "").trim() : ""; td.textContent = v || "—"; });
+  });
+  const info = $("csv-info");
+  info.className = "csv-info" + (CSV.erro ? " erro" : "");
+  info.textContent = CSV.msg ? CSV.msg
+    : !n ? "O arquivo ainda não tem linhas."
+    : n <= CSV_LINHAS ? `Mostrando ${n === 1 ? "a única linha" : "as " + n + " linhas"} do seu arquivo CSV.`
+    : CSV.pg === 1 ? `Mostrando as primeiras ${CSV_LINHAS} linhas do seu arquivo CSV.`
+    : `Mostrando as linhas ${fmt(ini + 1)} a ${fmt(fim)} do seu arquivo CSV.`;
+  $("csv-pg").textContent = fmt(CSV.pg); $("csv-np").textContent = fmt(np);
+  $("csv-ant").disabled = CSV.pg <= 1; $("csv-prox").disabled = CSV.pg >= np; $("csv-baixar").disabled = !CSV.texto;
+}
+async function carregarCsv(manual) {                      // manual = clicou em Atualizar Prévia (o botão pisca para confirmar)
+  if (CSV.ocupado) return;
+  CSV.ocupado = true;
+  const b = $("csv-atual");
+  if (manual) { b.classList.remove("gira"); void b.offsetWidth; b.classList.add("gira"); }
+  try {
+    const r = await fetch("/api/exportar.csv?k=" + encodeURIComponent(K), {cache: "no-store"});
+    if (!r.ok) throw new Error(r.status === 403 ? "sem permissão (abra o telão com a senha do apresentador)" : "o servidor respondeu " + r.status);
+    const texto = await r.text();
+    const todas = texto.split(/\r?\n/).filter(l => l.length).map(csvCampos);
+    const cab = (todas[0] || []).map(c => c.trim());
+    CSV.col = CSV_COLUNAS.map(c => cab.indexOf(c));
+    CSV.linhas = todas.slice(1);                           // a 1ª linha é o cabeçalho
+    CSV.texto = texto; CSV.msg = ""; CSV.erro = false;
+  } catch (e) {
+    CSV.texto = ""; CSV.linhas = []; CSV.msg = "Não consegui ler o arquivo: " + (e.message || e) + "."; CSV.erro = true;
+  }
+  csvDesenhar();
+  setTimeout(() => b.classList.remove("gira"), 700);
+  CSV.ocupado = false;
+}
+function abrirCsv() {
+  if (!K) return;
+  CSV.pg = 1; CSV.linhas = []; CSV.texto = ""; CSV.msg = "Carregando a prévia…"; CSV.erro = false;
+  csvDesenhar();
+  $("csv").hidden = false; $("csv-fechar").focus();
+  carregarCsv();
+}
+function fecharCsv() { $("csv").hidden = true; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
+function csvIr(p) { CSV.pg = parseInt(p, 10) || 1; csvDesenhar(); }
+function csvPagina(d) { CSV.pg += d; csvDesenhar(); }
+function baixarCsv() {                                    // baixa exatamente o que a prévia mostra
+  if (!CSV.texto) return;
+  const d = new Date(), p = n => String(n).padStart(2, "0");
+  const nome = `sala_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.csv`;
+  const url = URL.createObjectURL(new Blob([CSV.texto], {type: "text/csv;charset=utf-8"}));
+  const a = document.createElement("a"); a.href = url; a.download = nome; a.style.display = "none";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+}
+function csvFoco(ev) {                                    // o Tab não escapa para os botões que ficam atrás da tela
+  const bts = [...$("csv").querySelectorAll("button:not(:disabled)")];
+  if (!bts.length) { ev.preventDefault(); return; }
+  const i = bts.indexOf(document.activeElement);
+  if (ev.shiftKey && i <= 0) { ev.preventDefault(); bts[bts.length - 1].focus(); }
+  else if (!ev.shiftKey && (i === -1 || i === bts.length - 1)) { ev.preventDefault(); bts[0].focus(); }
+}
+function csvTecla(ev) {                                   // com a tela aberta, só ela responde ao teclado (espaço não dá largada)
+  if (ev.key === "Escape") { fecharCsv(); return; }
+  if (ev.key === "Tab") { csvFoco(ev); return; }
+  if (ev.key === "ArrowLeft" || ev.key === "PageUp") csvPagina(-1);
+  else if (ev.key === "ArrowRight" || ev.key === "PageDown") csvPagina(1);
+  else if (ev.key === "Home") csvIr(1);
+  else if (ev.key === "End") csvIr(csvPaginas());
+}
+let csvRoda = 0;
+$("csv").addEventListener("wheel", ev => {                // a roda do mouse também passa as páginas
+  const t = Date.now();
+  if (!ev.deltaY || t - csvRoda < 180) return;
+  csvRoda = t; csvPagina(ev.deltaY > 0 ? 1 : -1);
+}, {passive: true});
+
+// ---------- gráficos ----------
+function moldura(cv) {
+  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const w = Math.max(10, Math.round(r.width)), h = Math.max(10, Math.round(r.height));
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const c = cv.getContext("2d");
+  c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+  const fs = Math.max(11, Math.min(h * 0.06, w * 0.026));
+  c.font = `${fs}px system-ui, sans-serif`;
+  return {c, w, h, fs, L: fs * 3.4, R: fs * 1.6, Tp: fs * 0.8, B: fs * 3.1};
+}
+function fundoPlot(M) {
+  const {c, w, h, L, R, Tp, B} = M;
+  c.fillStyle = cor("--plot"); c.fillRect(L, Tp, w - L - R, h - Tp - B);
+}
+function eixoY(M, gy, ticks, rotulo) {
+  const {c, w, L, R, fs} = M;
+  c.strokeStyle = cor("--grade"); c.fillStyle = cor("--eixo"); c.lineWidth = 1; c.textAlign = "right"; c.textBaseline = "middle";
+  ticks.forEach(t => { c.beginPath(); c.moveTo(L, gy(t)); c.lineTo(w - R, gy(t)); c.stroke(); c.fillText(rotulo(t), L - fs * 0.5, gy(t)); });
+}
+function eixoX(M, gx, ticks, rotulo, titulo) {
+  const {c, w, h, L, R, B, Tp, fs} = M;
+  c.strokeStyle = cor("--grade"); c.fillStyle = cor("--eixo"); c.textAlign = "center"; c.textBaseline = "top";
+  ticks.forEach(t => { c.beginPath(); c.moveTo(gx(t), Tp); c.lineTo(gx(t), h - B); c.stroke(); c.fillText(rotulo(t), gx(t), h - B + fs * 0.4); });
+  c.fillStyle = cor("--mut");
+  c.fillText(titulo, L + (w - L - R) / 2, h - fs * 1.35);
+}
+const brilho = (c, col, raio) => { if (escuro()) { c.shadowColor = col; c.shadowBlur = raio; } };
+const semBrilho = c => { c.shadowBlur = 0; c.shadowColor = "transparent"; };
+
+function grafRuina() {
+  const M = moldura($("c-ruina")), {c, w, h, fs, L, R, Tp, B} = M;
+  const gx = n => L + n / T.giros_max * (w - L - R), gy = p => Tp + (1 - p / 100) * (h - Tp - B);
+  const passo = T.giros_max > 200 ? 50 : 25, xs = [];
+  for (let n = 0; n <= T.giros_max; n += passo) xs.push(n);
+  // A matriz P continua calculada (T.curvas), mas o tracejado só aparece depois da largada e cresce giro a giro:
+  // antes disso o gráfico mostra só os eixos e a grade. `ate` = até que giro desenhar (0 = nada).
+  const ate = D && D.estado !== "espera" ? Math.min(D.giro, T.giros_max) : 0;
+  fundoPlot(M);
+  eixoY(M, gy, [0, 25, 50, 75, 100], p => p + "%");
+  eixoX(M, gx, xs, n => n, "giros (a cada giro, todos giram uma vez)");
+  GRUPOS.forEach(g => {
+    const col = cor(COR[g]), teo = T.curvas[g].ruina;
+    if (ate > 0) {
+      c.strokeStyle = col; c.lineWidth = fs * 0.2; c.setLineDash([fs * 0.7, fs * 0.45]); brilho(c, col, fs * 0.5);
+      c.beginPath();
+      for (let n = 0; n <= ate; n++) n ? c.lineTo(gx(n), gy(teo[n] * 100)) : c.moveTo(gx(n), gy(teo[n] * 100));
+      c.stroke(); c.setLineDash([]); semBrilho(c);
+      if (ate >= T.giros_max) {                       // linha completa: o número da aposta aparece na ponta
+        c.fillStyle = col; c.textAlign = "left"; c.textBaseline = "middle";
+        c.fillText(g, gx(T.giros_max) + fs * 0.3, gy(teo[T.giros_max] * 100));
+      }
+    }
+    const G = D && D.grupos[g];
+    if (G && G.n > 0 && D.participantes > 0) {
+      const cum = new Array(D.giro + 1).fill(0);
+      G.ruina.forEach(r => { if (r <= D.giro) cum[r]++; });
+      let acc = 0;
+      c.strokeStyle = col; c.lineWidth = fs * 0.34; c.lineJoin = "round"; brilho(c, col, fs * 0.9); c.beginPath();
+      cum.forEach((k, n) => { acc += k; const x = gx(n), y = gy(acc / G.n * 100); n ? c.lineTo(x, y) : c.moveTo(x, y); });
+      c.stroke(); semBrilho(c);
+    }
+  });
+  if (D && D.giro > 0 && D.giro < T.giros_max) {
+    c.strokeStyle = cor("--mut"); c.lineWidth = 1; c.setLineDash([3, 4]);
+    c.beginPath(); c.moveTo(gx(D.giro), Tp); c.lineTo(gx(D.giro), h - B); c.stroke(); c.setLineDash([]);
+  }
+}
+
+function grafRtp() {
+  const M = moldura($("c-rtp")), {c, w, h, fs, L, R, Tp, B} = M;
+  const xmin = 10, xmax = Math.max(1000, ((D && D.giros_totais) || 0) * 1.4), lg = Math.log10;
+  const gx = s => L + (lg(Math.max(s, xmin)) - lg(xmin)) / (lg(xmax) - lg(xmin)) * (w - L - R);
+  const ymin = 0.2, ymax = 1.8, gy = v => Tp + (1 - (v - ymin) / (ymax - ymin)) * (h - Tp - B);
+  const xs = []; for (let s = xmin; s <= xmax; s *= 10) xs.push(s);
+  fundoPlot(M);
+  eixoY(M, gy, [0.4, 0.8, 1.2, 1.6], v => fmt(v * 100) + "%");
+  eixoX(M, gx, xs, s => s >= 1000 ? fmt(s / 1000) + " mil" : s, "giros dados por todos (escala log)");
+  const rtp = T.rtp_teorico;
+  c.save(); c.beginPath(); c.rect(L, Tp, w - L - R, h - Tp - B); c.clip();
+  const N = 140, pts = [];
+  for (let i = 0; i <= N; i++) { const s = xmin * Math.pow(xmax / xmin, i / N); pts.push([s, 1.96 * T.sigma / Math.sqrt(s)]); }
+  c.fillStyle = cor("--ac"); c.globalAlpha = escuro() ? 0.38 : 0.18; c.beginPath();
+  pts.forEach(([s, e], i) => i ? c.lineTo(gx(s), gy(rtp + e)) : c.moveTo(gx(s), gy(rtp + e)));
+  for (let i = N; i >= 0; i--) c.lineTo(gx(pts[i][0]), gy(rtp - pts[i][1]));
+  c.closePath(); c.fill();
+  c.globalAlpha = 0.9; c.strokeStyle = cor("--ac"); c.lineWidth = fs * 0.1;
+  c.beginPath(); pts.forEach(([s, e], i) => i ? c.lineTo(gx(s), gy(rtp + e)) : c.moveTo(gx(s), gy(rtp + e))); c.stroke();
+  c.beginPath(); pts.forEach(([s, e], i) => i ? c.lineTo(gx(s), gy(rtp - e)) : c.moveTo(gx(s), gy(rtp - e))); c.stroke();
+  c.globalAlpha = 1;
+  c.strokeStyle = cor("--ouro"); c.lineWidth = fs * 0.2; c.setLineDash([fs * 0.7, fs * 0.45]); brilho(c, cor("--ouro"), fs * 0.5);
+  c.beginPath(); c.moveTo(L, gy(rtp)); c.lineTo(w - R, gy(rtp)); c.stroke(); c.setLineDash([]); semBrilho(c);
+  if (D && D.serie.length) {
+    c.strokeStyle = cor("--linha"); c.lineWidth = fs * 0.34; c.lineJoin = "round"; brilho(c, cor("--linha"), fs * 0.9); c.beginPath();
+    D.serie.forEach(([s, r], i) => i ? c.lineTo(gx(s), gy(r)) : c.moveTo(gx(s), gy(r)));
+    c.stroke(); semBrilho(c);
+  }
+  c.restore();
+  const rot = "teoria: 88%", rw = c.measureText(rot).width, rx = w - R - fs * 0.3, ry = gy(rtp) - fs * 0.25;
+  c.fillStyle = cor("--pilula"); c.globalAlpha = 0.9;
+  c.beginPath(); c.roundRect(rx - rw - fs * 0.35, ry - fs * 1.1, rw + fs * 0.7, fs * 1.3, fs * 0.3); c.fill(); c.globalAlpha = 1;
+  c.fillStyle = cor("--ouro"); c.textAlign = "right"; c.textBaseline = "bottom";
+  c.fillText(rot, rx, ry);
+}
+
+// ---------- o resto da tela ----------
+function chips() {
+  $("chips").innerHTML = GRUPOS.map(g => {
+    const G = D.grupos[g], k = G.ruina.filter(r => r <= D.giro).length;
+    const txt = G.n ? `${k} de ${G.n} · previsto ${fmt(G.prevista, 1)}` : "sem jogadores";
+    const col = cor(COR[g]);
+    return `<span><i style="background:${col};box-shadow:0 0 .6vw ${col}"></i><b>aposta ${g}</b> · ${txt}</span>`;
+  }).join("");
+}
+function tiles() {
+  $("t1").textContent = fmt(D.total); $("t1s").textContent = `${fmt(D.humanos)} pessoas + ${fmt(D.virtuais)} virtuais`;
+  $("t2").textContent = `${fmt(D.quebrados)} de ${fmt(D.participantes)}`;
+  $("t2s").textContent = D.participantes ? fmt(D.quebrados / D.participantes * 100) + "% da sala" : "aguardando a largada";
+  $("t3").textContent = fmt(D.saldo_medio, 1); $("t3s").textContent = `previsto pela matriz: ${fmt(D.saldo_previsto, 1)}`;
+  $("t4").textContent = D.rtp == null ? "—" : fmt(D.rtp * 100, 1) + "%"; $("t4s").textContent = "teoria: 88,0%";
+  $("t5").textContent = fmt(D.banca); $("t5s").textContent = `previsto: ${fmt(D.banca_prevista)} fichas`;
+}
+function faixa() {
+  const e = D.estado, g = `giro ${D.giro} de ${D.giros_max}`;
+  const [est, det, cls] = e === "espera" ? ["AGUARDANDO A LARGADA", `${fmt(D.total)} na sala`, "ok"]
+    : e === "correndo" ? ["CORRENDO", g, "ok"]
+    : e === "pausada" ? ["PAUSADA", g, "pausa"]
+    : ["FIM DA CORRIDA", `${fmt(D.quebrados)} de ${fmt(D.participantes)} quebraram`, "fim"];
+  $("f-estado").textContent = est; $("f-det").textContent = det; $("faixa").className = cls;
+  const [icone, rot] = e === "correndo" ? ["ic-pause", "PAUSAR"] : e === "pausada" ? ["ic-play", "RETOMAR"] : ["ic-play", "LARGADA"];
+  $("b-go-i").setAttribute("href", "#" + icone); $("b-go-t").textContent = rot;
+  document.title = `Raio-X da Banca · ${est} · ${det}`;
+}
+function grade() {
+  const n = D.jogadores.length, el = $("grade");
+  el.className = n > 260 ? "p2" : n > 110 ? "m" : "";
+  el.innerHTML = D.jogadores.map(j => {
+    const cls = ["p"];
+    if (j.q !== null) cls.push("q"); else if (j.p && j.s > 100) cls.push("l");
+    if (!j.b) cls.push("h");
+    if (D.estado !== "espera" && !j.p) cls.push("e");
+    return `<div class="${cls.join(" ")}" title="${esc(j.n)} · ${j.s} fichas"></div>`;
+  }).join("");
+}
+function ticker() {
+  const linhas = D.eventos.map(e => e.tipo === "ruina" ? `💀 <b>${esc(e.nome)}</b> quebrou no giro ${e.giro}`
+    : `🎉 <b>${esc(e.nome)}</b> fez 3 iguais: +${fmt(e.fichas)} fichas (giro ${e.giro})`);
+  if (D.virtuais) linhas.push(`🤖 ${fmt(D.virtuais_quebrados)} de ${fmt(D.virtuais)} jogadores virtuais já quebraram`);
+  if (!D.eventos.length && D.estado === "espera") linhas.unshift("Aponte a câmera para o QR e entre na sala.");
+  const el = $("ticker");
+  el.innerHTML = linhas.map(l => `<div>${l}</div>`).join("");
+  const pai = el.parentElement, fundo = pai.getBoundingClientRect().bottom - parseFloat(getComputedStyle(pai).paddingBottom);
+  [...el.children].forEach(l => { if (l.getBoundingClientRect().bottom > fundo + 1) l.style.display = "none"; });
+}
+function desenhar() { if (!T || !D) return; qrAtualizar(); faixa(); tiles(); chips(); grade(); ticker(); grafRuina(); grafRtp(); }
+
+let ocupado = false;
+async function atualizar() {
+  if (ocupado) return; ocupado = true;
+  try { D = await jget("/api/painel"); desenhar(); } catch (e) { $("f-estado").textContent = "sem conexão com o servidor..."; $("f-det").textContent = ""; }
+  ocupado = false;
+}
+(async () => {
+  T = await jget("/api/teoria");
+  mostrarEndereco(T.url_celular);
+  atualizar();
+  setInterval(atualizar, 700);
+})();
+window.addEventListener("resize", desenhar);
+document.addEventListener("keydown", ev => {
+  if (ev.target.tagName === "SELECT") return;
+  if (!$("csv").hidden) { csvTecla(ev); return; }
+  const k = ev.key.toLowerCase();
+  if (k === "q") qrGrande();
+  if (k === "escape") qrGrande(false);
+  if (k === "t") { document.body.classList.toggle("claro"); document.documentElement.classList.toggle("claro"); }
+  if (k === "h" && K) $("controles").hidden = !$("controles").hidden;
+  if (!K) { if (k === "t") desenhar(); return; }
+  if (k === " ") { ev.preventDefault(); alternar(); }
+  if (k === "b") acao("bots", {n: 20});
+  if (k === "n") acao("nova");
+  if (k === "z") zerar();
+  if (k === "t" || k === "h") desenhar();
+});
+</script>
+</body>
+</html>

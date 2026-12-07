@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#010b1c">
+<title>Raio-X da Banca</title>
+<style>
+  :root{
+    --fundo:#010b1c; --tx:#f4f7ff; --mut:#aebbf0; --mut2:#7f93d6;
+    --teal:#14f0d8; --ciano:#27e4ff; --menta:#33f8c0; --azul:#2f7bff;
+    --bom:#25e8a0; --ruim:#ff5d7a; --rosa:#ff4d8f;
+    --borda:#1a5bc4;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;background:#010b1c}
+  body{position:relative;margin:0;min-height:100vh;min-height:100dvh;color:var(--tx);overflow-x:hidden;-webkit-tap-highlight-color:transparent;
+       font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;
+       background:
+         radial-gradient(120% 55% at 100% 0%,rgba(8,76,150,.55),transparent 62%),
+         radial-gradient(90% 45% at 0% 100%,rgba(0,170,150,.16),transparent 62%),
+         linear-gradient(180deg,#02122b 0%,#010b1c 55%,#010917 100%)}
+  .deco{position:absolute;pointer-events:none;z-index:0;height:auto}
+  .deco-tr{top:-6px;right:-14px;width:min(78vw,350px)}
+  .deco-bl{bottom:0;left:0;width:min(58vw,280px)}
+  main{position:relative;z-index:1;max-width:480px;margin:0 auto;
+       padding:calc(16px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  p{margin:8px 0}
+  b{font-weight:800}
+  .mut{color:var(--mut)}
+  .ic{width:34px;height:34px;flex:none;display:block}
+  .maq{display:block;width:100%;height:auto}
+
+  /* marca: máquina + traço + título */
+  .marca{display:flex;align-items:center;gap:13px;margin:2px 0 12px}
+  .marca .maq{width:46px;flex:none;filter:drop-shadow(0 0 10px rgba(0,200,255,.5))}
+  .marca .sep{width:2px;align-self:stretch;min-height:44px;border-radius:2px;background:linear-gradient(180deg,transparent,var(--teal) 25%,var(--teal) 75%,transparent)}
+  h1{margin:0;font-size:clamp(25px,8.4vw,35px);line-height:1.1;font-weight:900;letter-spacing:-.01em}
+  h1 em{font-style:normal;color:var(--teal);text-shadow:0 0 20px rgba(20,240,216,.5)}
+  h1.it{font-size:clamp(22px,7.2vw,29px)}
+  h1.it em{font-style:italic;color:var(--ciano);text-shadow:0 0 20px rgba(39,228,255,.5)}
+  .intro{color:var(--mut);font-size:clamp(15px,4.3vw,17px);line-height:1.45;margin:0 0 4px}
+  .intro b{color:var(--tx)} .intro b.hl{color:var(--ciano)}
+
+  /* cartões de vidro com borda azul */
+  .card{position:relative;margin:12px 0;padding:14px;border-radius:20px;border:1.5px solid var(--borda);
+        background:linear-gradient(180deg,rgba(14,50,108,.74),rgba(4,24,58,.86));
+        box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 22px rgba(26,91,196,.30),inset 0 1px 0 rgba(120,180,255,.14)}
+  .cab{display:flex;gap:12px;align-items:center;margin:0 0 12px}
+  .cab .ic{width:34px;height:34px}
+  .cab b{display:block;font-size:18px;line-height:1.2}
+  .cab small{display:block;color:var(--mut);font-size:14.5px;line-height:1.3}
+  .cab-l{margin:14px 0 0;color:var(--mut);font-size:15.5px;line-height:1.35}
+  .cab-l b{color:var(--ciano);font-size:18px}
+  .teal{color:var(--teal)}
+
+  input{display:block;width:100%;font:inherit;font-size:18px;padding:13px 14px;border-radius:14px;border:2px solid #1d8cf0;outline:none;
+        background:rgba(2,20,60,.9);color:var(--tx);box-shadow:0 0 0 3px rgba(0,170,255,.10),0 0 18px rgba(0,170,255,.25)}
+  input::placeholder{color:#6f84c8}
+  input:focus{border-color:#4fe0ff;box-shadow:0 0 0 3px rgba(79,224,255,.22),0 0 22px rgba(79,224,255,.45)}
+
+  button{font:inherit;cursor:pointer;touch-action:manipulation}
+  .opcoes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:2px 0 4px}
+  .opcoes button{position:relative;min-height:68px;padding:12px 2px 10px;white-space:nowrap;border:1.5px solid #17407f;border-radius:16px;color:var(--tx);
+        background:linear-gradient(180deg,rgba(10,44,96,.92),rgba(5,28,66,.92));font-weight:900;font-size:clamp(15px,4.7vw,18px);line-height:1.15}
+  .opcoes button small{display:block;margin-top:3px;font-weight:500;font-size:clamp(13.5px,4vw,15.5px);color:var(--mut)}
+  .opcoes button.sel{border-color:#45f0ff;background:linear-gradient(180deg,#1f70ff,#0b45c8);
+        box-shadow:0 0 0 2px rgba(69,240,255,.30),0 0 22px rgba(0,214,255,.65)}
+  .opcoes button.sel small{color:#e6f3ff}
+  .opcoes button.sel::after{content:"";position:absolute;top:-9px;right:-8px;width:25px;height:25px;border-radius:50%;box-shadow:0 0 10px rgba(255,255,255,.55);
+        background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7' fill='none' stroke='%231d5fe8' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/15px no-repeat}
+
+  .dica{display:flex;gap:11px;align-items:flex-start;margin-top:12px}
+  .dica .i{flex:none;width:26px;height:26px;margin-top:2px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:17px;color:#04204a;
+        background:linear-gradient(180deg,#2ae6ff,#0bb4ff);box-shadow:0 0 14px rgba(0,200,255,.55)}
+  .dica p{margin:0;padding-left:12px;border-left:2px solid rgba(20,240,216,.5);color:var(--mut);font-size:14.5px;line-height:1.42}
+
+  .cta{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin-top:14px;padding:16px;
+       font-size:19px;font-weight:900;letter-spacing:.02em;color:#06204f;border-radius:18px;border:2px solid #7ff0ff;
+       background:linear-gradient(105deg,#2ad9ff 0%,#12b4fd 55%,#1a8bfb 100%);
+       box-shadow:0 0 30px rgba(0,170,255,.55),0 10px 24px rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.28)}
+  .cta::before{content:"";position:absolute;z-index:-1;top:0;left:0;right:0;bottom:0;pointer-events:none;
+       background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.22) 38% 46%,transparent 46% 54%,rgba(255,255,255,.14) 54% 58%,transparent 58%)}
+  .cta .ic{width:26px;height:26px}
+  .cta:active,.girar:active{transform:translateY(1px)}
+  .cta:disabled{filter:saturate(.4) brightness(.75)}
+
+  .rolos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 12px}
+  .rolo{min-height:72px;aspect-ratio:1/.76;display:grid;place-items:center;font-size:clamp(40px,12.5vw,58px);line-height:1;border-radius:16px;
+        border:1.5px solid #1f6bff;background:radial-gradient(90% 90% at 50% 40%,rgba(30,90,200,.38),rgba(3,18,50,.95));
+        box-shadow:0 0 16px rgba(31,107,255,.45),inset 0 0 18px rgba(31,107,255,.22)}
+  .rolo .maq{width:64%}
+  .res{margin:4px 0 12px;color:var(--mut);font-size:15.5px;line-height:1.45}
+  .res b{color:var(--teal)}
+
+  .girar{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:12px;width:100%;padding:11px 18px 11px 14px;border-radius:18px;
+         color:var(--tx);font-size:22px;font-weight:900;font-style:italic;border:2px solid transparent;
+         background:linear-gradient(#031d44,#031d44) padding-box,linear-gradient(100deg,#19f0a0,#16d6ff 60%,#19f0a0) border-box;
+         box-shadow:0 0 22px rgba(25,240,160,.35)}
+  .girar::before{content:"";position:absolute;z-index:-1;top:0;left:0;right:0;bottom:0;pointer-events:none;
+         background:linear-gradient(110deg,rgba(25,240,160,.35) 0 7%,transparent 7% 12%,rgba(25,240,160,.2) 12% 15%,transparent 15% 85%,rgba(22,214,255,.2) 85% 90%,transparent 90%)}
+  .girar .maq{width:38px;flex:none}
+  .girar .sep{width:2px;height:34px;background:var(--teal);opacity:.85;flex:none}
+  .girar em{color:var(--teal)}
+  .girar .seta{margin-left:auto;width:30px;height:30px;color:var(--menta)}
+
+  .status{display:flex;gap:14px;align-items:center;margin:16px 0 0;padding:14px 2px 0;border-top:1px solid rgba(40,120,255,.28)}
+  .status .ic{width:38px;height:38px}
+  .status b{display:block;font-size:17px}
+  .status p{margin:2px 0 0;color:var(--mut)}
+
+  /* corrida */
+  .pill{display:inline-block;padding:7px 14px;border-radius:999px;border:1px solid var(--borda);background:rgba(6,30,70,.75);color:var(--mut);font-size:14.5px}
+  .rot{font-size:13px;letter-spacing:.14em;color:var(--mut2);font-weight:700}
+  .big{font-size:clamp(58px,19vw,86px);font-weight:900;line-height:1;margin:4px 0 2px;text-shadow:0 0 26px rgba(39,228,255,.38)}
+  .big.ok{color:var(--bom);text-shadow:0 0 26px rgba(37,232,160,.5)}
+  .big.bad{color:var(--ruim);text-shadow:0 0 26px rgba(255,93,122,.5)}
+  .med{font-size:36px;font-weight:900;line-height:1.1;color:var(--ciano);text-shadow:0 0 18px rgba(39,228,255,.4)}
+  .med.bad{color:var(--ruim);text-shadow:0 0 18px rgba(255,93,122,.45)}
+  .bad{color:var(--ruim)}
+  canvas{width:100%;height:112px;display:block;margin:8px 0 0}
+  .perigo{border-color:#ff4d8f;background:linear-gradient(180deg,rgba(70,16,60,.7),rgba(30,8,36,.88));
+          box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 24px rgba(255,77,143,.35),inset 0 1px 0 rgba(255,150,200,.14)}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="gMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f8fc"/><stop offset=".55" stop-color="#bcc5d8"/><stop offset="1" stop-color="#8590a9"/></linearGradient>
+    <linearGradient id="gCupula" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc067"/><stop offset=".6" stop-color="#ff7a5c"/><stop offset="1" stop-color="#ff4f86"/></linearGradient>
+    <linearGradient id="gLamp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7d9a"/><stop offset="1" stop-color="#d2123f"/></linearGradient>
+    <linearGradient id="gRolo" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b5bdd0"/><stop offset=".4" stop-color="#ffffff"/><stop offset=".75" stop-color="#e3e7f1"/><stop offset="1" stop-color="#a7b0c6"/></linearGradient>
+    <radialGradient id="gBola" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ff9a9a"/><stop offset="1" stop-color="#c8102b"/></radialGradient>
+    <linearGradient id="gBase" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7dcea"/><stop offset="1" stop-color="#7c86a1"/></linearGradient>
+    <linearGradient id="gTeal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2dffd0"/><stop offset="1" stop-color="#12c9a8"/></linearGradient>
+    <linearGradient id="gAzul" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b8bff"/><stop offset="1" stop-color="#1f5fe0"/></linearGradient>
+    <path id="sete" d="M0 0H9.8V3.1L5.6 15.5H2L6.1 3.6H0Z" fill="#e3121f"/>
+  </defs>
+  <!-- a máquina 777 -->
+  <symbol id="maquina" viewBox="0 0 68 76">
+    <rect x="25" y="1" width="14" height="8" rx="3.5" fill="url(#gLamp)"/>
+    <path d="M7 28C7 14 18 10 32 10s25 4 25 18z" fill="url(#gCupula)" stroke="#ffe3bd" stroke-opacity=".75" stroke-width="1"/>
+    <path d="M13 23C15 16 22 13 30 13" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>
+    <rect x="5" y="26" width="54" height="38" rx="5" fill="url(#gMetal)" stroke="#6f7b97" stroke-width="1.2"/>
+    <rect x="9.5" y="30.5" width="45" height="26" rx="3" fill="#1b2748"/>
+    <rect x="11" y="32" width="13.5" height="23" rx="1.5" fill="url(#gRolo)"/>
+    <rect x="25.25" y="32" width="13.5" height="23" rx="1.5" fill="url(#gRolo)"/>
+    <rect x="39.5" y="32" width="13.5" height="23" rx="1.5" fill="url(#gRolo)"/>
+    <use href="#sete" x="12.9" y="35.7"/><use href="#sete" x="27.1" y="35.7"/><use href="#sete" x="41.4" y="35.7"/>
+    <rect x="59.5" y="31" width="3.2" height="19" rx="1.6" fill="url(#gMetal)" stroke="#6f7b97" stroke-width=".6"/>
+    <circle cx="61.1" cy="27.5" r="4.8" fill="url(#gBola)"/>
+    <path d="M2 64H62L66 75H-2z" fill="url(#gBase)" stroke="#6f7b97" stroke-width=".8"/>
+  </symbol>
+  <!-- a máquina em linhas (ícone de título) -->
+  <symbol id="maquina-linha" viewBox="0 0 44 48">
+    <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M8 14C8 8 13 5 20 5s12 3 12 9"/>
+      <rect x="5" y="14" width="30" height="26" rx="3.5"/>
+      <rect x="9.5" y="19" width="21" height="11" rx="1.5"/>
+      <path d="M16.5 19v11M23.5 19v11"/>
+      <path d="M39 15v13"/>
+      <path d="M4 40h32l3 5H1z"/>
+    </g>
+    <circle cx="39" cy="12" r="3" fill="currentColor"/>
+  </symbol>
+  <symbol id="ic-user" viewBox="0 0 24 24"><g fill="none" stroke="url(#gTeal)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4.2"/><path d="M4 21c0-4.6 3.5-7 8-7s8 2.4 8 7z"/></g></symbol>
+  <symbol id="ic-moedas" viewBox="0 0 24 24"><g fill="none" stroke="url(#gTeal)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5.5" rx="7.5" ry="3"/><path d="M4.5 5.5v4c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-4"/><path d="M4.5 9.5v4c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-4"/><path d="M4.5 13.5v4c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-4"/></g></symbol>
+  <symbol id="ic-alvo" viewBox="0 0 24 24"><g fill="none" stroke="var(--ciano)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="4.4"/><path d="M12 12l8-8M16.5 3.5v4h4"/></g><circle cx="11" cy="13" r="1.4" fill="var(--ciano)"/></symbol>
+  <symbol id="ic-seta" viewBox="0 0 24 24"><path d="M4 12h15M13 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ic-chevrons" viewBox="0 0 40 40"><path d="M2 5h12l13 15-13 15H2l13-15z" fill="#19f0a0"/><path d="M19 5h8l12 15-12 15h-8l12-15z" fill="#2f6bff"/></symbol>
+</svg>
+
+<svg class="deco deco-tr" viewBox="0 0 360 250" aria-hidden="true">
+  <defs>
+    <linearGradient id="dMenta" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#19ffb4" stop-opacity=".95"/><stop offset=".45" stop-color="#19ffb4" stop-opacity=".3"/><stop offset="1" stop-color="#19ffb4" stop-opacity="0"/></linearGradient>
+    <linearGradient id="dAzul" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f7bff" stop-opacity=".55"/><stop offset="1" stop-color="#2f7bff" stop-opacity="0"/></linearGradient>
+  </defs>
+  <g opacity=".16" fill="none" stroke="#2f7bff" stroke-width="2.2" stroke-linejoin="round">
+    <rect x="172" y="96" width="230" height="170" rx="16"/>
+    <rect x="190" y="114" width="64" height="120" rx="8"/><rect x="264" y="114" width="64" height="120" rx="8"/><rect x="338" y="114" width="64" height="120" rx="8"/>
+    <path d="M192 96C202 62 252 50 287 50s73 12 85 46"/>
+  </g>
+  <g transform="skewX(-36)">
+    <rect x="300" y="-20" width="58" height="150" fill="url(#dMenta)"/>
+    <rect x="372" y="-20" width="18" height="130" fill="url(#dMenta)" opacity=".6"/>
+    <rect x="262" y="-20" width="20" height="120" fill="url(#dAzul)"/>
+  </g>
+</svg>
+<svg class="deco deco-bl" viewBox="0 0 300 260" aria-hidden="true">
+  <defs>
+    <linearGradient id="dMenta2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#19ffb4" stop-opacity=".9"/><stop offset="1" stop-color="#19ffb4" stop-opacity="0"/></linearGradient>
+    <linearGradient id="dTeal2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#14c7b0" stop-opacity=".75"/><stop offset="1" stop-color="#14c7b0" stop-opacity="0"/></linearGradient>
+  </defs>
+  <g transform="skewX(-36)">
+    <rect x="236" y="110" width="20" height="160" fill="url(#dMenta2)"/>
+    <rect x="266" y="150" width="8" height="120" fill="url(#dMenta2)" opacity=".7"/>
+    <rect x="200" y="190" width="44" height="80" fill="url(#dTeal2)"/>
+  </g>
+</svg>
+
+<main id="app"></main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const num = n => Number(n).toLocaleString("pt-BR", {maximumFractionDigits: 0});
+  const pct = x => (x * 100).toLocaleString("pt-BR", {maximumFractionDigits: 0}) + "%";
+  const app = $("app");
+  const ICON = (id, cls = "ic", vb = "") => `<svg class="${cls}"${vb ? ` viewBox="${vb}"` : ""} aria-hidden="true"><use href="#${id}"/></svg>`;
+  const MAQ = ICON("maquina", "maq", "0 0 68 76");
+  const ROLOS = `<div class="rolos"><div class="rolo" id="r0">${MAQ}</div><div class="rolo" id="r1">${MAQ}</div><div class="rolo" id="r2">${MAQ}</div></div>`;
+  let pid = null, aposta = 5, vista = "";
+  try { pid = localStorage.getItem("pid"); aposta = Number(localStorage.getItem("aposta")) || 5; } catch (e) {}
+
+  async function api(caminho, corpo) {
+    const opc = corpo === undefined ? {cache: "no-store"}
+      : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(corpo)};
+    const r = await fetch(caminho, opc);
+    let j = {};
+    try { j = await r.json(); } catch (e) {}
+    return {status: r.status, j};
+  }
+  function guardar() { try { localStorage.setItem("pid", pid || ""); localStorage.setItem("aposta", aposta); } catch (e) {} }
+  function pintar(nome, html) { if (vista === nome) return false; vista = nome; app.innerHTML = html; window.scrollTo(0, 0); return true; }
+
+  const OPCOES = [[2, "devagar"], [5, "médio"], [10, "rápido"]];
+  function montarOpcoes(aoEscolher) {
+    $("opc").innerHTML = OPCOES.map(([a, rot]) =>
+      `<button data-a="${a}">${a} fichas<small>${rot}</small></button>`).join("");
+    $("opc").querySelectorAll("button").forEach(b => b.onclick = () => aoEscolher(Number(b.dataset.a)));
+    marcarOpcoes(aposta);
+  }
+  function marcarOpcoes(a) {
+    aposta = a;
+    const opc = $("opc");
+    if (!opc) return;
+    opc.querySelectorAll("button").forEach(b => b.classList.toggle("sel", Number(b.dataset.a) === a));
+    const dica = $("dica");
+    if (dica) dica.textContent = `Apostando ${a} por giro, suas 100 fichas dão ${100 / a} apostas. Quanto mais você aposta, mais rápido a matemática te alcança.`;
+  }
+  const DICA = `<div class="dica"><span class="i">i</span><p id="dica"></p></div>`;
+
+  // ---------- entrada ----------
+  function vistaEntrada() {
+    if (!pintar("entrada", `
+      <header class="marca">${MAQ}<span class="sep"></span><h1>Raio-X da <em>Banca</em></h1></header>
+      <p class="intro">Fichas virtuais, sem dinheiro. Você começa com <b>100 fichas</b> e a máquina devolve, em média, só <b class="hl">88%</b> do que recebe.</p>
+      <section class="card">
+        <label class="cab" for="nome">${ICON("ic-user")}<span><b>Seu nome</b><small>(aparece no telão)</small></span></label>
+        <input id="nome" maxlength="18" autocomplete="off" placeholder="ex.: Profa. Ana"></section>
+      <section class="card">
+        <div class="cab">${ICON("ic-moedas")}<div><b>Quanto apostar por giro?</b><small>(vale para a corrida inteira)</small></div></div>
+        <div class="opcoes" id="opc"></div>${DICA}</section>
+      <button class="cta" id="entrar">${ICON("ic-seta")}ENTRAR NA SALA</button>`)) return;
+    montarOpcoes(marcarOpcoes);
+    $("entrar").onclick = async () => {
+      $("entrar").disabled = true;
+      const {j} = await api("/api/entrar", {nome: $("nome").value, aposta});
+      if (j.ok) { pid = j.pid; guardar(); vista = ""; tick(); }
+      else { $("entrar").disabled = false; alert(j.erro || "Não foi possível entrar."); }
+    };
+  }
+
+  // ---------- sala de espera ----------
+  async function treinar() {
+    const {j} = await api("/api/treino", {});
+    ["r0", "r1", "r2"].forEach((id, i) => $(id).textContent = j.rolos[i]);
+    const f = j.liquido * aposta;
+    $("res").textContent = j.liquido > 0 ? `${j.categoria}! Pagaria ${f > 0 ? "+" : ""}${f} fichas.`
+      : j.liquido === 0 ? `${j.categoria}: devolve a aposta (0).` : `${j.categoria}: perde ${-f} fichas.`;
+  }
+  function vistaLobby(d) {
+    if (pintar("lobby", `
+      <header class="marca">${MAQ}<span class="sep"></span><h1 class="it">Você está dentro,<br><em id="nm"></em><em>!</em></h1></header>
+      <p class="cab-l"><b>Sua aposta por giro</b> (dá para mudar até a largada)</p>
+      <section class="card" style="margin-top:8px">
+        <div class="opcoes" id="opc"></div>${DICA}</section>
+      <section class="card">
+        <div class="cab">${ICON("maquina-linha", "ic teal", "0 0 44 48")}<div><b>Teste a máquina:</b><small>treino, não vale nada</small></div></div>
+        ${ROLOS}
+        <p class="res" id="res">3 iguais pagam <b>10×</b> · 2 iguais devolvem a aposta · senão perde a aposta</p>
+        <button class="girar" id="treino">${MAQ}<span class="sep"></span><span><em>GIRAR</em> (treino)</span>${ICON("ic-seta", "seta")}</button></section>
+      <div class="status">${ICON("ic-chevrons")}<div><b id="n"></b><p>Esperando a largada do apresentador. Olhe para o telão.</p></div></div>`)) {
+      $("nm").textContent = d.nome;
+      montarOpcoes(async a => { marcarOpcoes(a); guardar(); await api("/api/aposta", {pid, aposta: a}); });
+      $("treino").onclick = treinar;
+    }
+    marcarOpcoes(d.aposta);
+    $("n").textContent = `${d.total} jogador${d.total === 1 ? "" : "es"} na sala.`;
+  }
+
+  // ---------- corrida ----------
+  function spark(cv, ys, ref) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    cv.width = w * dpr; cv.height = h * dpr;
+    const c = cv.getContext("2d");
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const max = Math.max(ref, ...ys, 1) * 1.08, X = i => 4 + i / Math.max(1, ys.length - 1) * (w - 8), Y = v => h - 4 - v / max * (h - 8);
+    c.strokeStyle = "#2a4f9a"; c.lineWidth = 1; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(0, Y(ref)); c.lineTo(w, Y(ref)); c.stroke();
+    c.setLineDash([]); c.lineJoin = "round";
+    const traco = () => { c.beginPath(); ys.forEach((v, i) => i ? c.lineTo(X(i), Y(v)) : c.moveTo(X(i), Y(v))); };
+    const area = c.createLinearGradient(0, 0, 0, h);
+    area.addColorStop(0, "rgba(39,228,255,.28)"); area.addColorStop(1, "rgba(39,228,255,0)");
+    traco(); c.lineTo(X(ys.length - 1), h); c.lineTo(X(0), h); c.closePath(); c.fillStyle = area; c.fill();
+    c.shadowColor = "rgba(39,228,255,.9)"; c.shadowBlur = 8; c.strokeStyle = "#4fe8ff"; c.lineWidth = 2.5;
+    traco(); c.stroke();
+  }
+  function linhaResultado(d) {
+    if (!d.ultimo) return "Largada! Aguarde o primeiro giro.";
+    const f = d.ultimo.liquido;
+    return f > 0 ? `${d.ultimo.categoria}! +${f} fichas` : f === 0 ? `${d.ultimo.categoria}: devolve a aposta` : `${d.ultimo.categoria}: ${f} fichas`;
+  }
+  function vistaCorrida(d) {
+    pintar("corrida", `
+      <p><span class="pill" id="giro"></span></p>
+      <section class="card">
+        <div class="rot">SEU SALDO</div>
+        <div class="big" id="saldo"></div><div class="mut">fichas (você começou com 100)</div>
+        <canvas id="spark"></canvas></section>
+      ${ROLOS}
+      <p id="res" class="res" style="text-align:center"></p>
+      <section class="card perigo" id="quebrou" hidden></section>
+      <section class="card"><div class="cab">${ICON("ic-alvo")}<div class="mut">Chance, segundo a matriz, de um jogador como você já ter quebrado a esta altura</div></div>
+        <div class="med" id="pr"></div></section>
+      <p class="mut" id="rtp"></p>`);
+    $("giro").textContent = `${d.estado === "pausada" ? "⏸ pausada · " : ""}giro ${d.giro} de ${d.giros_max} · aposta de ${d.aposta} fichas por giro`;
+    $("saldo").textContent = num(d.saldo);
+    $("saldo").className = "big " + (d.quebrou ? "bad" : d.saldo > 100 ? "ok" : "");
+    if (d.ultimo) ["r0", "r1", "r2"].forEach((id, i) => $(id).textContent = d.ultimo.rolos[i]);
+    $("res").textContent = linhaResultado(d);
+    spark($("spark"), d.historico, 100);
+    $("quebrou").hidden = !d.quebrou;
+    if (d.quebrou) {
+      const p0 = d.p_ruina_na_ruina;
+      const frase = p0 >= 0.5
+        ? "Não foi só azar: a esta altura a matriz já dava a maioria dos jogadores como você por quebrados."
+        : "Foi azar: a matriz dava só essa chance até aqui. Mas, com esperança negativa, ela só cresce com o tempo.";
+      $("quebrou").innerHTML = `<div class="med bad">💀 Você quebrou no giro ${d.giro_ruina}</div>
+      <p>Pela matriz, até o giro ${d.giro_ruina} a chance de um jogador como você já ter quebrado era ${pct(p0)}. ${frase} Olhe o telão.</p>`;
+    }
+    $("pr").textContent = pct(d.p_ruina);
+    $("rtp").textContent = d.apostado > 0
+      ? `Você apostou ${num(d.apostado)} fichas e recebeu ${num(d.recebido)} (${pct(d.recebido / d.apostado)}). A teoria diz 88%.` : "";
+  }
+  function vistaFim(d) {
+    pintar("fim", `
+      <header class="marca">${MAQ}<span class="sep"></span><h1>🏁 Fim da corrida</h1></header>
+      <section class="card"><div class="mut">Você terminou com</div><div class="big" id="saldo"></div><div class="mut">fichas (começou com 100)</div></section>
+      <section class="card"><p id="rtp"></p><p id="sala"></p></section>
+      <p class="mut">Aguarde: o apresentador pode abrir uma nova corrida.</p>`);
+    $("saldo").textContent = num(d.saldo);
+    $("saldo").className = "big " + (d.saldo > 100 ? "ok" : d.quebrou ? "bad" : "");
+    $("rtp").textContent = d.apostado > 0
+      ? `Você apostou ${num(d.apostado)} fichas e recebeu ${num(d.recebido)}: devolução de ${pct(d.recebido / d.apostado)}. A teoria diz 88%.` : "";
+    $("sala").textContent = `Na sala, ${d.quebrados} de ${d.participantes} jogadores quebraram. ${d.quebrou ? "Você foi um deles, no giro " + d.giro_ruina + "." : "Você sobreviveu, por enquanto."}`;
+  }
+  function vistaEspectador(d) {
+    pintar("espectador", `
+      <header class="marca">${MAQ}<span class="sep"></span><h1>👀 Corrida em andamento</h1></header>
+      <section class="card"><p id="msg"></p></section>
+      <p class="mut">Olhe para o telão.</p>`);
+    $("msg").textContent = d.estado === "fim" ? "A corrida acabou e você não estava nela. Na próxima largada, você entra."
+      : "Você entrou depois da largada. Na próxima corrida, você joga.";
+  }
+
+  async function tick() {
+    if (!pid) return vistaEntrada();
+    try {
+      const {status, j} = await api("/api/eu?pid=" + encodeURIComponent(pid));
+      if (status === 404) { pid = null; guardar(); vista = ""; return vistaEntrada(); }
+      if (j.estado === "espera") vistaLobby(j);
+      else if (!j.participa) vistaEspectador(j);
+      else if (j.estado === "fim") vistaFim(j);
+      else vistaCorrida(j);
+    } catch (e) { /* sem rede por um instante: tenta de novo no próximo ciclo */ }
+  }
+  tick();
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>
